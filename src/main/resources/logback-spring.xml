@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ===================================================================
+  SS12-BT02 - CẤU HÌNH LOGBACK CHUYỂN HƯỚNG LOG SANG SYSTEM.ERR
+  ===================================================================
+
+  Vấn đề:
+  MCP Server chạy qua Stdio Transport giao tiếp với MCP Client (Claude
+  Desktop) hoàn toàn bằng JSON-RPC trên luồng Standard Output (stdout).
+  Mặc định Logback ghi mọi log (INFO, DEBUG, ERROR) ra System.out, khiến
+  các dòng log xen lẫn vào giữa các message JSON-RPC -> Client parse thất
+  bại ("Unexpected token", "Connection terminated unexpectedly").
+
+  Giải pháp:
+  1. Định nghĩa ConsoleAppender với target="System.err" để toàn bộ log
+     được ghi ra Standard Error thay vì Standard Output.
+  2. Root logger phụ thuộc appender nói trên -> mọi log từ mọi package
+     (kể cả org.springframework.*, io.modelcontextprotocol.*) đều đi ra
+     System.err.
+  3. stdout (System.out) trở nên tinh khiết, chỉ còn phục vụ luồng tin
+     JSON-RPC của giao thức MCP.
+-->
+
+<configuration>
+
+    <!--
+      ConsoleAppender ghi log ra System.err.
+      Pattern gồm thời gian, level, logger, message để lập trình viên
+      vẫn theo dõi được toàn bộ log hệ thống trên console (stderr).
+    -->
+    <appender name="CONSOLE_ERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!--
+      Root logger: toàn bộ log mức INFO, DEBUG, ERROR đều đi qua
+      appender CONSOLE_ERR (System.err). Không còn bất kỳ log nào ra System.out.
+    -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE_ERR" />
+    </root>
+
+</configuration>
